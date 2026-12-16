@@ -11,6 +11,11 @@ import worker
 
 
 class Routing(unittest.TestCase):
+    def test_windows_profile(self):
+        from profiles import PROFILES, labels
+        self.assertEqual(PROFILES['windows-2022-sf'][:2], ('windows-2022','x64'))
+        self.assertEqual(labels('windows-2022-sf'), ['self-hosted','Windows','X64','windows-2022-sf'])
+
     def test_demand(self):
         job={'status':'queued','labels':['ubuntu-24-arm-sf']}
         idle={'busy':False,'name':'a','status':'online','labels':[{'name':job['labels'][0]}]}
