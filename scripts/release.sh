@@ -3,7 +3,7 @@
 release_cds() {
   sudo cp ./scripts/cds /usr/local/bin/cds && sudo sed -i "s|REPO|$GITHUB_REPOSITORY|" /usr/local/bin/cds && sudo chmod a+x /usr/local/bin/cds
   if [[ "$GITHUB_MESSAGE" != *skip-cloudsmith* ]]; then
-    echo "${assets[@]}" | xargs -n 1 -P 8 cds
+    printf '%s\0' "${assets[@]}" | xargs -0 -n 1 -P 8 cds
   fi
 }
 
@@ -28,10 +28,14 @@ release_manifest() {
 }
 
 set -x
-assets=()
 IFS=' ' read -r -a github_releases <<<"${GITHUB_RELEASES:?}"
 rm -rf builds/**/*-src-*.zip || true
-assets=($(find builds -type f -regex "^.*$"))
+# TS/NTS and x86/x64 jobs share test pack names. Sort the job directories
+# so both destinations publish the x64 NTS copy once per filename.
+assets=()
+while IFS= read -r asset; do
+  assets+=("$asset")
+done < <(find builds -type f | LC_ALL=C sort | awk -F/ '$NF !~ /^php-test-pack-/ || !seen[$NF]++')
 assets+=("./scripts/Get-PhpNightly.ps1")
 assets+=("./scripts/Get-Php.ps1")
 for release in "${github_releases[@]}"; do
